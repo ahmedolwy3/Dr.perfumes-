@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dr. Perfumes - ERP النظام الشامل</title>
+    
+    <!-- مكتبة Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- مكتبة FontAwesome للأيقونات -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- خط تجوال للغة العربية وتنسيقات مخصصة -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
+        body { 
+            font-family: 'Tajawal', sans-serif; 
+            background-color: #f8fafc; 
+        }
+        .glass { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px); 
+            border: 1px solid rgba(255, 255, 255, 0.4); 
+        }
+        
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none; margin: 0;
+        }
+        input[type="number"] { -moz-appearance: textfield; }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .tab-btn { transition: all 0.3s ease; }
+        .tab-active { color: #d97706; border-bottom: 3px solid #d97706; font-weight: 800; background: #fffbeb; }
+        .tab-inactive { color: #64748b; border-bottom: 3px solid transparent; font-weight: 500; }
+        .tab-inactive:hover { color: #334155; background: #f1f5f9; }
+
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="text-slate-800 pb-12 relative">
+
+    <!-- نافذة التأكيد المخصصة (Custom Confirm Modal) -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-[100] flex items-center justify-center animate-fade-in">
+        <div class="bg-white p-6 rounded-3xl shadow-2xl w-11/12 max-w-sm text-center border border-slate-100">
+            <div class="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl shadow-inner">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">تأكيد الإجراء</h3>
+            <p class="text-sm font-medium text-slate-500 mb-6" id="confirmMessage">هل أنت متأكد من هذا الإجراء؟ لا يمكن التراجع عنه.</p>
+            <div class="flex gap-3">
+                <button id="btnConfirmCancel" class="flex-1 px-4 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-all">إلغاء</button>
+                <button id="btnConfirmAction" class="flex-1 px-4 py-3 bg-red-500 text-white rounded-xl font-bold hover:bg-red-600 transition-all shadow-md shadow-red-200">نعم، متأكد</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <!-- الهيدر -->
+        <header class="mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-800 flex items-center gap-3">
+                    <div class="bg-amber-100 p-3 rounded-2xl shadow-sm">
+                        <i class="fa-solid fa-flask text-amber-600"></i>
+                    </div>
+                    Dr. Perfumes
+                </h1>
+                <p class="text-slate-500 mt-2 font-medium">إدارة الطلبات، التكاليف، والمخزون الحي</p>
+            </div>
+            <div id="authStatus" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-200 text-slate-600 shadow-sm flex items-center gap-1 transition-all">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> جاري التحميل...
+            </div>
+        </header>
+
+        <!-- التبويبات (Tabs) -->
+        <nav class="flex overflow-x-auto mb-8 bg-white rounded-2xl shadow-sm border border-slate-100 custom-scrollbar">
+            <button id="btnTabOrders" class="tab-btn tab-active px-8 py-4 text-lg whitespace-nowrap flex-1 text-center focus:outline-none flex justify-center items-center gap-2">
+                <i class="fa-solid fa-cart-shopping"></i> إدارة الطلبات والمبيعات
+            </button>
+            <button id="btnTabInventory" class="tab-btn tab-inactive px-8 py-4 text-lg whitespace-nowrap flex-1 text-center focus:outline-none flex justify-center items-center gap-2 border-r border-slate-100">
+                <i class="fa-solid fa-boxes-stacked"></i> إدارة المخزون الشامل
+            </button>
+        </nav>
+
+        <!-- ============================================== -->
+        <!-- قسم إدارة الطلبات (Orders View) -->
+        <!-- ============================================== -->
+        <div id="viewOrders" class="animate-fade-in block">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                
+                <!-- قسم إدخال البيانات -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="glass p-6 rounded-3xl shadow-sm">
+                        
+                        <!-- 1. البيانات العامة للطلب -->
+                        <div class="bg-slate-50 p-4 rounded-2xl mb-5 border border-slate-100">
+                            <h3 class="font-bold text-slate-700 text-sm mb-4"><i class="fa-solid fa-address-card text-slate-400 ml-1"></i> البيانات العامة للطلب</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold mb-1.5 text-slate-500">اسم العميل</label>
+                                    <input type="text" id="i_customerName" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 bg-white outline-none" placeholder="مثال: أحمد محمد">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1.5 text-slate-500">مُحضر الطلب</label>
+                                    <input type="text" id="i_makerName" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 bg-white outline-none" placeholder="مثال: د. محمود">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold mb-1.5 text-blue-600">سعر لتر الكحول المستخدم في الطلب (ج.م)</label>
+                                    <input type="number" id="i_alcoholLiter" class="w-full px-4 py-2.5 border border-blue-200 bg-blue-50/50 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" placeholder="0">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. محتويات الطلب (العطور الديناميكية من المخزون) -->
+                        <div class="bg-amber-50/50 p-4 rounded-2xl mb-5 border border-amber-100/50">
+                            <div class="flex justify-between items-center mb-4 border-b border-amber-100/50 pb-2">
+                                <h3 class="font-bold text-amber-800 text-sm"><i class="fa-solid fa-vials text-amber-500 ml-1"></i> محتويات الطلب (العطور الأساسية)</h3>
+                                <button type="button" id="btnAddMainItem" class="text-xs bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg shadow-sm transition-all active:scale-95 flex items-center gap-1 font-bold">
+                                    <i class="fa-solid fa-plus"></i> إضافة عطر
+                                </button>
+                            </div>
+                            <div id="mainItemsContainer" class="space-y-4"></div>
+                        </div>
+
+                        <!-- 3. العروض والتسترات -->
+                        <div class="bg-purple-50/50 p-4 rounded-2xl mb-5 border border-purple-100/50">
+                            <h3 class="font-bold text-purple-800 text-sm mb-4"><i class="fa-solid fa-gift text-purple-400 ml-1"></i> العروض والتسترات (تُخصم من المخزون)</h3>
+                            
+                            <!-- زجاجة العرض -->
+                            <div class="mb-4 pb-4 border-b border-purple-100/50">
+                                <h4 class="text-xs font-bold text-purple-600 mb-2">زجاجة العرض المجانية (تضاف للتكلفة)</h4>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                    <div class="sm:col-span-2">
+                                        <label class="block text-[10px] font-bold mb-1 text-slate-500">اختر الزيت (الخام)</label>
+                                        <select id="i_offerOil" class="dynamic-oil-select w-full px-2 py-1.5 border border-purple-200 rounded bg-white text-sm outline-none focus:ring-1 focus:ring-purple-500"><option value="">-- اختياري --</option></select>
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <label class="block text-[10px] font-bold mb-1 text-slate-500">اختر الزجاجة</label>
+                                        <select id="i_offerBottle" class="dynamic-bot-select w-full px-2 py-1.5 border border-purple-200 rounded bg-white text-sm outline-none focus:ring-1 focus:ring-purple-500"><option value="">-- اختياري --</option></select>
+                                    </div>
+                                    <div><label class="block text-[10px] font-bold mb-1 text-slate-500">العدد</label><input type="number" id="i_offerQty" class="w-full px-2 py-1.5 border border-purple-200 rounded bg-white text-sm outline-none focus:ring-1 focus:ring-purple-500" value="0"></div>
+                                    <div><label class="block text-[10px] font-bold mb-1 text-slate-500">الحجم (مل)</label><input type="number" id="i_offerVolume" class="w-full px-2 py-1.5 border border-purple-200 rounded bg-purple-50 text-sm outline-none" value="0"></div>
+                                    <div><label class="block text-[10px] font-bold mb-1 text-slate-500">التركيز (%)</label><input type="number" id="i_offerConcentration" class="w-full px-2 py-1.5 border border-purple-200 rounded bg-white text-sm outline-none focus:ring-1 focus:ring-purple-500" value="0"></div>
+                                    <div><label class="block text-[10px] font-bold mb-1 text-slate-500">سعر الجرام</label><input type="number" id="i_offerGramPrice" class="w-full px-2 py-1.5 border border-purple-200 rounded bg-white text-sm outline-none focus:ring-1 focus:ring-purple-500" value="0" placeholder="0"></div>
+                                    <div class="hidden"><input type="number" id="i_offerBottleCost" value="0"></div>
+                                </div>
+                            </div>
+
+                            <!-- التسترات الديناميكية -->
+                            <div>
+                                <div class="flex justify-between items-center mb-3 border-b border-purple-100/50 pb-2">
+                                    <h4 class="text-xs font-bold text-purple-600">التسترات والعينات</h4>
+                                    <button type="button" id="btnAddTester" class="text-xs bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded-lg shadow-sm transition-all active:scale-95 flex items-center gap-1 font-bold">
+                                        <i class="fa-solid fa-plus"></i> إضافة تستر
+                                    </button>
+                                </div>
+                                <div id="testersContainer" class="space-y-3"></div>
+                            </div>
+                        </div>
+
+                        <!-- 4. المصاريف الإضافية -->
+                        <div class="bg-blue-50/50 p-4 rounded-2xl border border-blue-100/50">
+                            <h3 class="font-bold text-blue-800 text-sm mb-4"><i class="fa-solid fa-truck-fast text-blue-400 ml-1"></i> مصاريف التشغيل والتسويق (للبيعة)</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold mb-1.5 text-slate-500">تكلفة التغليف (ج.م)</label>
+                                    <input type="number" id="i_packaging" class="w-full px-4 py-2.5 border border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" placeholder="0">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1.5 text-slate-500">تكلفة الشحن (ج.م)</label>
+                                    <input type="number" id="i_shipping" class="w-full px-4 py-2.5 border border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" placeholder="0">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold mb-1.5 text-slate-500">الإعلانات المصروفة على البيعة (ج.م)</label>
+                                    <input type="number" id="i_ads" class="w-full px-4 py-2.5 border border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" placeholder="0">
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- قسم النتائج والأرشيف -->
+                <div class="lg:col-span-7 space-y-6">
+                    
+                    <!-- لوحة النتائج -->
+                    <div class="glass p-6 rounded-3xl shadow-sm border-t-4 border-slate-800 relative overflow-hidden">
+                        <i class="fa-solid fa-calculator absolute -left-10 -bottom-10 text-9xl text-slate-50 opacity-50 pointer-events-none"></i>
+                        
+                        <h2 class="text-xl font-bold mb-6 text-slate-800 relative z-10 flex justify-between items-center">
+                            <span><i class="fa-solid fa-chart-pie text-slate-800 ml-2"></i> ملخص الحسابات المباشر</span>
+                            <span id="stockWarning" class="text-xs font-bold bg-red-100 text-red-600 px-3 py-1 rounded-full hidden border border-red-200 animate-pulse"><i class="fa-solid fa-triangle-exclamation"></i> المخزون لا يكفي لهذا الطلب!</span>
+                        </h2>
+
+                        <!-- النتيجة النهائية -->
+                        <div class="bg-slate-900 text-white p-5 sm:p-6 rounded-3xl flex flex-col md:flex-row justify-between items-center gap-6 relative z-10 shadow-lg mb-6">
+                            <div class="w-full md:w-auto text-center md:text-right flex-1">
+                                <p class="text-sm font-medium text-slate-400 mb-1">التكلفة الكلية عليك</p>
+                                <p class="text-3xl font-black text-red-400" id="r_totalCost">0 ج.م</p>
+                            </div>
+                            <div class="h-px w-full md:w-px md:h-16 bg-slate-700"></div>
+                            <div class="w-full md:w-auto text-center flex-1">
+                                <p class="text-sm font-medium text-amber-400 mb-1">المطلوب من العميل (الفاتورة)</p>
+                                <p class="text-3xl font-black text-white" id="r_totalRevenue">0 ج.م</p>
+                            </div>
+                            <div class="h-px w-full md:w-px md:h-16 bg-slate-700"></div>
+                            <div class="w-full md:w-auto text-center md:text-left flex-1">
+                                <p class="text-sm font-medium text-slate-400 mb-1">الصافي الكلي (ربح)</p>
+                                <div class="flex items-center justify-center md:justify-end gap-3 flex-wrap">
+                                    <p class="text-4xl font-black text-green-400" id="r_profit">0 ج.م</p>
+                                    <div class="bg-green-500/20 text-green-300 px-3 py-1 rounded-lg text-sm font-bold border border-green-500/30">
+                                        هامش: <span id="r_profitMargin">0%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- زر الحفظ -->
+                        <button id="btnSave" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold py-4 px-6 rounded-2xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 relative z-10 text-lg">
+                            <i class="fa-solid fa-boxes-packing"></i> حفظ الفاتورة وخصم المواد من المخزون
+                        </button>
+                    </div>
+
+                    <!-- الأرشيف -->
+                    <div class="glass p-6 rounded-3xl shadow-sm">
+                        <h2 class="text-xl font-bold mb-6 text-slate-800 border-b-2 border-slate-100 pb-3 flex items-center">
+                            <i class="fa-solid fa-clock-rotate-left text-amber-500 ml-2"></i> سجل الطلبات المحفوظة
+                            <span id="ordersCount" class="mr-auto bg-slate-100 text-slate-500 text-xs py-1 px-3 rounded-full font-bold">0 طلب</span>
+                        </h2>
+                        <div id="ordersList" class="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                            <div class="text-center py-10 text-slate-400 font-medium">جاري التحميل...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- قسم إدارة المخزون (Inventory View) -->
+        <!-- ============================================== -->
+        <div id="viewInventory" class="hidden animate-fade-in">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <!-- 1. الكحول -->
+                <div class="glass p-6 rounded-3xl shadow-sm border-t-4 border-blue-500 flex flex-col">
+                    <h2 class="text-lg font-bold mb-4 text-blue-800 flex items-center gap-2 border-b border-blue-100 pb-2">
+                        <i class="fa-solid fa-droplet text-blue-500"></i> رصيد الكحول الكلي
+                    </h2>
+                    <div class="flex-1 flex flex-col justify-center items-center py-6 bg-blue-50/50 rounded-2xl mb-4 border border-blue-100 shadow-inner">
+                        <p class="text-sm font-bold text-slate-500 mb-2">المتاح حالياً</p>
+                        <p class="text-4xl font-black text-blue-600" id="inv_alcohol_display">0 <span class="text-lg text-blue-400 font-bold">ملي</span></p>
+                    </div>
+                    <div class="mt-auto">
+                        <p class="text-xs font-bold text-slate-500 mb-1">إضافة / سحب كمية (بالملي)</p>
+                        <div class="flex gap-2">
+                            <input type="number" id="inv_alcohol_input" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثال: 5000">
+                            <button id="btnUpdateAlcohol" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl shadow-sm transition-all font-bold">تحديث</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. الزيوت (الخام) -->
+                <div class="glass p-6 rounded-3xl shadow-sm border-t-4 border-amber-500 flex flex-col">
+                    <h2 class="text-lg font-bold mb-4 text-amber-800 flex items-center gap-2 border-b border-amber-100 pb-2">
+                        <i class="fa-solid fa-vial text-amber-500"></i> مخزون الزيوت (الخام)
+                    </h2>
+                    <div class="bg-amber-50/50 p-3 rounded-xl mb-4 border border-amber-100">
+                        <p class="text-xs font-bold text-amber-700 mb-2">تعريف عطر جديد للمخزون</p>
+                        <div class="space-y-2">
+                            <input type="text" id="inv_oil_name" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:border-amber-400" placeholder="اسم العطر (مثال: Sauvage)">
+                            <div class="flex gap-2">
+                                <input type="number" id="inv_oil_grams" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:border-amber-400" placeholder="الرصيد الافتتاحي (جرام)">
+                                <button id="btnAddOil" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition-all whitespace-nowrap"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex-1 bg-white border border-slate-100 rounded-xl p-2 overflow-y-auto max-h-[300px] custom-scrollbar" id="inv_oils_list">
+                        <div class="text-center py-4 text-slate-400 text-sm">جاري التحميل...</div>
+                    </div>
+                </div>
+
+                <!-- 3. الزجاجات -->
+                <div class="glass p-6 rounded-3xl shadow-sm border-t-4 border-purple-500 flex flex-col">
+                    <h2 class="text-lg font-bold mb-4 text-purple-800 flex items-center gap-2 border-b border-purple-100 pb-2">
+                        <i class="fa-solid fa-bottle-droplet text-purple-500"></i> مخزون الزجاجات
+                    </h2>
+                    <div class="bg-purple-50/50 p-3 rounded-xl mb-4 border border-purple-100">
+                        <p class="text-xs font-bold text-purple-700 mb-2">تعريف زجاجة جديدة (أساسية أو تستر)</p>
+                        <div class="space-y-2">
+                            <input type="text" id="inv_bot_name" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:border-purple-400" placeholder="وصف الزجاجة (مثال: 50ملي شفاف)">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" id="inv_bot_vol" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:border-purple-400" placeholder="حجمها (ملي)">
+                                <input type="number" id="inv_bot_cost" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:border-purple-400" placeholder="تكلفتها (ج)">
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="number" id="inv_bot_count" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:border-purple-400" placeholder="العدد الافتتاحي">
+                                <button id="btnAddBottle" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition-all whitespace-nowrap"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex-1 bg-white border border-slate-100 rounded-xl p-2 overflow-y-auto max-h-[300px] custom-scrollbar" id="inv_bottles_list">
+                        <div class="text-center py-4 text-slate-400 text-sm">جاري التحميل...</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- كود التشغيل (Javascript) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc, setDoc, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==============================================
+        // 1. إعدادات قاعدة البيانات (Firebase Setup)
+        // ==============================================
+        // إذا أردت رفع الموقع على استضافة، قم بوضع بيانات Firebase الخاصة بك هنا
+        const myFirebaseConfig = {
+            // "apiKey": "AIzaSy...",
+            // "authDomain": "dr-perfumes.firebaseapp.com",
+            // "projectId": "dr-perfumes",
+            // "storageBucket": "dr-perfumes.appspot.com",
+            // "messagingSenderId": "123456789",
+            // "appId": "1:123456789:web:abcdef123"
+        };
+
+        // المتغيرات العامة
+        let db, auth, currentUser, appId;
+        let isFirebaseActive = false;
+        let currentCalc = null;
+        let unsubscribeOrders = null, unsubOils = null, unsubBottles = null, unsubAlcohol = null;
+        
+        // ذاكرة المخزون الحية
+        let inventoryOils = [];
+        let inventoryBottles = [];
+        let inventoryAlcohol = 0;
+        let localMemoryOrders = []; 
+
+        // مفاتيح الذاكرة المحلية (LocalStorage)
+        const LS_KEYS = {
+            orders: 'drp_orders',
+            oils: 'drp_oils',
+            bottles: 'drp_bottles',
+            alcohol: 'drp_alcohol'
+        };
+
+        // --- نظام التبويبات (Tabs) ---
+        const btnTabOrders = document.getElementById('btnTabOrders');
+        const btnTabInventory = document.getElementById('btnTabInventory');
+        const viewOrders = document.getElementById('viewOrders');
+        const viewInventory = document.getElementById('viewInventory');
+
+        btnTabOrders.addEventListener('click', () => {
+            btnTabOrders.className = "tab-btn tab-active px-8 py-4 text-lg whitespace-nowrap flex-1 text-center focus:outline-none flex justify-center items-center gap-2";
+            btnTabInventory.className = "tab-btn tab-inactive px-8 py-4 text-lg whitespace-nowrap flex-1 text-center focus:outline-none flex justify-center items-center gap-2 border-r border-slate-100";
+            viewOrders.classList.remove('hidden'); viewInventory.classList.add('hidden');
+        });
+
+        btnTabInventory.addEventListener('click', () => {
+            btnTabInventory.className = "tab-btn tab-active px-8 py-4 text-lg whitespace-nowrap flex-1 text-center focus:outline-none flex justify-center items-center gap-2 border-r border-slate-100";
+            btnTabOrders.className = "tab-btn tab-inactive px-8 py-4 text-lg whitespace-nowrap flex-1 text-center focus:outline-none flex justify-center items-center gap-2";
+            viewInventory.classList.remove('hidden'); viewOrders.classList.add('hidden');
+        });
+
+        // --- أدوات مساعدة: الإشعارات ونافذة التأكيد المخصصة ---
+        window.showToast = function(message, type = 'success') {
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-green-600' : (type === 'error' ? 'bg-red-600' : (type === 'warning' ? 'bg-amber-500' : 'bg-slate-800'));
+            const icon = type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-triangle-exclamation' : 'fa-info-circle');
+            toast.className = `fixed bottom-6 left-1/2 transform -translate-x-1/2 md:translate-x-0 md:left-6 px-6 py-3 rounded-2xl shadow-xl text-white font-bold transition-all duration-300 translate-y-[150%] z-[200] flex items-center gap-3 ${bgClass}`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-xl"></i> ${message}`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-[150%]'), 50);
+            setTimeout(() => { toast.classList.add('translate-y-[150%]'); setTimeout(() => toast.remove(), 300); }, 3000);
+        };
+
+        let confirmCallback = null;
+        window.customConfirm = (message, callback) => {
+            document.getElementById('confirmMessage').innerText = message;
+            document.getElementById('confirmModal').classList.remove('hidden');
+            confirmCallback = callback;
+        };
+        document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+            document.getElementById('confirmModal').classList.add('hidden');
+            confirmCallback = null;
+        });
+        document.getElementById('btnConfirmAction').addEventListener('click', () => {
+            document.getElementById('confirmModal').classList.add('hidden');
+            if(confirmCallback) confirmCallback();
+        });
+
+        // --- حفظ وتحميل البيانات المحلية (Local Storage) ---
+        function loadLocalData() {
+            localMemoryOrders = JSON.parse(localStorage.getItem(LS_KEYS.orders)) || [];
+            inventoryOils = JSON.parse(localStorage.getItem(LS_KEYS.oils)) || [];
+            inventoryBottles = JSON.parse(localStorage.getItem(LS_KEYS.bottles)) || [];
+            inventoryAlcohol = parseFloat(localStorage.getItem(LS_KEYS.alcohol)) || 0;
+
+            // تحديث الواجهة
+            document.getElementById('inv_alcohol_display').innerHTML = `${inventoryAlcohol.toFixed(1)} <span class="text-lg text-blue-400 font-bold">ملي</span>`;
+            renderInventoryUI('all');
+            updateOrderDropdowns();
+            renderOrders(localMemoryOrders);
+        }
+
+        function saveLocalData() {
+            localStorage.setItem(LS_KEYS.orders, JSON.stringify(localMemoryOrders));
+            localStorage.setItem(LS_KEYS.oils, JSON.stringify(inventoryOils));
+            localStorage.setItem(LS_KEYS.bottles, JSON.stringify(inventoryBottles));
+            localStorage.setItem(LS_KEYS.alcohol, inventoryAlcohol.toString());
+        }
+
+        // --- تهيئة التطبيق ---
+        async function initApp() {
+            let activeConfig = null;
+            if (Object.keys(myFirebaseConfig).length > 0) activeConfig = myFirebaseConfig;
+            else if (typeof __firebase_config !== 'undefined' && __firebase_config) activeConfig = JSON.parse(__firebase_config);
+
+            if (activeConfig) {
+                try {
+                    const app = initializeApp(activeConfig);
+                    auth = getAuth(app); db = getFirestore(app);
+                    appId = typeof __app_id !== 'undefined' ? __app_id : 'default-dr-perfumes';
+                    isFirebaseActive = true;
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await signInWithCustomToken(auth, __initial_auth_token);
+                    else await signInAnonymously(auth);
+
+                    onAuthStateChanged(auth, (user) => {
+                        if (user) {
+                            currentUser = user;
+                            document.getElementById('authStatus').innerHTML = '<i class="fa-solid fa-cloud text-green-500"></i> سحابي متصل';
+                            document.getElementById('authStatus').className = "text-xs font-bold px-3 py-1.5 rounded-full bg-green-50 text-green-700 border border-green-200 shadow-sm flex items-center gap-1";
+                            loadFirebaseData();
+                        } else { currentUser = null; }
+                    });
+                } catch (e) {
+                    fallbackToLocal();
+                }
+            } else {
+                fallbackToLocal();
+            }
+        }
+
+        function fallbackToLocal() {
+            isFirebaseActive = false;
+            document.getElementById('authStatus').innerHTML = '<i class="fa-solid fa-hard-drive text-amber-500"></i> وضع محلي (الجهاز)';
+            document.getElementById('authStatus').className = "text-xs font-bold px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shadow-sm flex items-center gap-1";
+            loadLocalData();
+        }
+
+        // ==============================================
+        // 2. نظام المخزون (Inventory CRUD Data Logic)
+        // ==============================================
+        
+        function loadFirebaseData() {
+            if(!currentUser) return;
+            const uId = currentUser.uid;
+            
+            unsubAlcohol = onSnapshot(doc(db, 'artifacts', appId, 'users', uId, 'inventory_general', 'alcohol'), (doc) => {
+                inventoryAlcohol = doc.exists() ? (parseFloat(doc.data().ml) || 0) : 0;
+                document.getElementById('inv_alcohol_display').innerHTML = `${inventoryAlcohol.toFixed(1)} <span class="text-lg text-blue-400 font-bold">ملي</span>`;
+                calculateLive();
+            });
+
+            unsubOils = onSnapshot(collection(db, 'artifacts', appId, 'users', uId, 'inventory_oils'), (snapshot) => {
+                inventoryOils = [];
+                snapshot.forEach(doc => inventoryOils.push({ id: doc.id, ...doc.data() }));
+                inventoryOils.sort((a,b) => a.name.localeCompare(b.name));
+                renderInventoryUI('oils'); updateOrderDropdowns();
+            });
+
+            unsubBottles = onSnapshot(collection(db, 'artifacts', appId, 'users', uId, 'inventory_bottles'), (snapshot) => {
+                inventoryBottles = [];
+                snapshot.forEach(doc => inventoryBottles.push({ id: doc.id, ...doc.data() }));
+                inventoryBottles.sort((a,b) => a.name.localeCompare(b.name));
+                renderInventoryUI('bottles'); updateOrderDropdowns();
+            });
+
+            unsubscribeOrders = onSnapshot(collection(db, 'artifacts', appId, 'users', uId, 'dr_perfumes_orders'), (snapshot) => {
+                localMemoryOrders = [];
+                snapshot.forEach(doc => localMemoryOrders.push({ id: doc.id, ...doc.data() }));
+                localMemoryOrders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                renderOrders(localMemoryOrders);
+            });
+        }
+
+        // تحديث الكحول
+        document.getElementById('btnUpdateAlcohol').addEventListener('click', async () => {
+            const val = parseFloat(document.getElementById('inv_alcohol_input').value);
+            if(isNaN(val)) return showToast('أدخل رقماً صحيحاً', 'error');
+            
+            if(!isFirebaseActive) { 
+                inventoryAlcohol += val; 
+                saveLocalData();
+                document.getElementById('inv_alcohol_display').innerHTML = `${inventoryAlcohol.toFixed(1)} <span class="text-lg text-blue-400 font-bold">ملي</span>`; 
+                document.getElementById('inv_alcohol_input').value=''; showToast('تم التحديث محلياً'); return; 
+            }
+            
+            try { await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'inventory_general', 'alcohol'), { ml: increment(val) }, { merge: true }); document.getElementById('inv_alcohol_input').value=''; showToast('تم تحديث الرصيد سحابياً'); }
+            catch(e) { showToast('خطأ بالاتصال', 'error'); }
+        });
+
+        // إضافة زيت
+        document.getElementById('btnAddOil').addEventListener('click', async () => {
+            const name = document.getElementById('inv_oil_name').value.trim();
+            const grams = parseFloat(document.getElementById('inv_oil_grams').value) || 0;
+            if(!name) return showToast('أدخل اسم العطر', 'warning');
+            
+            if(!isFirebaseActive) { 
+                inventoryOils.push({id: Date.now().toString(), name, grams}); saveLocalData();
+                renderInventoryUI('oils'); updateOrderDropdowns(); document.getElementById('inv_oil_name').value=''; showToast('تمت الإضافة محلياً'); return; 
+            }
+            try { await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'inventory_oils'), { name, grams }); document.getElementById('inv_oil_name').value=''; showToast('تمت الإضافة سحابياً'); } catch(e) {}
+        });
+
+        // إضافة زجاجة
+        document.getElementById('btnAddBottle').addEventListener('click', async () => {
+            const name = document.getElementById('inv_bot_name').value.trim();
+            const volume = parseFloat(document.getElementById('inv_bot_vol').value) || 0;
+            const cost = parseFloat(document.getElementById('inv_bot_cost').value) || 0;
+            const count = parseInt(document.getElementById('inv_bot_count').value) || 0;
+            if(!name) return showToast('أدخل وصف الزجاجة', 'warning');
+
+            if(!isFirebaseActive) { 
+                inventoryBottles.push({id: Date.now().toString(), name, volume, cost, count}); saveLocalData();
+                renderInventoryUI('bottles'); updateOrderDropdowns(); document.getElementById('inv_bot_name').value=''; showToast('تمت الإضافة محلياً'); return; 
+            }
+            try { await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'inventory_bottles'), { name, volume, cost, count }); document.getElementById('inv_bot_name').value=''; showToast('تمت الإضافة سحابياً'); } catch(e) {}
+        });
+
+        // دوال الحذف والتعديل من الواجهة
+        window.deleteInvItem = (type, id) => {
+            customConfirm('تأكيد حذف هذا العنصر من المخزون؟', async () => {
+                if(!isFirebaseActive) {
+                    if(type==='oils') inventoryOils = inventoryOils.filter(o=>o.id!==id);
+                    if(type==='bottles') inventoryBottles = inventoryBottles.filter(b=>b.id!==id);
+                    saveLocalData(); renderInventoryUI(type); updateOrderDropdowns(); showToast('تم الحذف'); return;
+                }
+                try { await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, `inventory_${type}`, id)); showToast('تم الحذف'); } catch(e) {}
+            });
+        };
+        
+        window.updateInvQty = async (type, id, field, inputObj) => {
+            const val = parseFloat(inputObj.value) || 0;
+            if(!isFirebaseActive) {
+                const arr = type==='oils' ? inventoryOils : inventoryBottles;
+                const item = arr.find(x=>x.id===id);
+                if(item) { item[field] = val; saveLocalData(); showToast('تم الحفظ'); }
+                return;
+            }
+            try { await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, `inventory_${type}`, id), { [field]: val }); showToast('تم حفظ التعديل'); } catch(e) {}
+        };
+
+        function renderInventoryUI(type = 'all') {
+            if(type === 'all' || type === 'oils') {
+                const list = document.getElementById('inv_oils_list');
+                if(inventoryOils.length === 0) list.innerHTML = '<div class="text-center text-xs text-slate-400 py-4">لا توجد زيوت</div>';
+                else list.innerHTML = inventoryOils.map(o => `
+                    <div class="flex justify-between items-center p-2 hover:bg-slate-50 border-b border-slate-50 last:border-0 rounded">
+                        <span class="text-sm font-bold text-slate-700 truncate w-1/2" title="${o.name}">${o.name}</span>
+                        <div class="flex gap-2 items-center">
+                            <input type="number" value="${o.grams}" onchange="updateInvQty('oils', '${o.id}', 'grams', this)" class="w-16 px-1 py-1 border border-amber-200 rounded text-xs outline-none text-center bg-amber-50">
+                            <span class="text-[10px] text-amber-600 font-bold">جم</span>
+                            <button onclick="deleteInvItem('oils', '${o.id}')" class="text-red-400 hover:text-red-600 ml-1"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                        </div>
+                    </div>`).join('');
+            }
+            if(type === 'all' || type === 'bottles') {
+                const list = document.getElementById('inv_bottles_list');
+                if(inventoryBottles.length === 0) list.innerHTML = '<div class="text-center text-xs text-slate-400 py-4">لا توجد زجاجات</div>';
+                else list.innerHTML = inventoryBottles.map(b => `
+                    <div class="flex justify-between items-center p-2 hover:bg-slate-50 border-b border-slate-50 last:border-0 rounded flex-wrap gap-1">
+                        <span class="text-sm font-bold text-slate-700 w-full sm:w-auto">${b.name} <span class="text-[10px] text-slate-400">(${b.volume}مل)</span></span>
+                        <div class="flex gap-2 items-center w-full sm:w-auto justify-end">
+                            <span class="text-[10px] font-bold text-slate-400">العدد:</span>
+                            <input type="number" value="${b.count}" onchange="updateInvQty('bottles', '${b.id}', 'count', this)" class="w-14 px-1 py-1 border border-purple-200 rounded text-xs outline-none text-center bg-purple-50">
+                            <button onclick="deleteInvItem('bottles', '${b.id}')" class="text-red-400 hover:text-red-600 ml-1"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                        </div>
+                    </div>`).join('');
+            }
+        }
+
+        // ==============================================
+        // 3. نظام الطلبات الديناميكي (Orders Logic)
+        // ==============================================
+        
+        function updateOrderDropdowns() {
+            const oilSelects = document.querySelectorAll('.dynamic-oil-select');
+            const botSelects = document.querySelectorAll('.dynamic-bot-select');
+
+            const oilOptionsHtml = `<option value="">-- اختر من المخزون --</option>` + 
+                inventoryOils.map(o => `<option value="${o.id}">${o.name} (متبقي: ${o.grams}جم)</option>`).join('');
+            
+            const botOptionsHtml = `<option value="">-- اختر الزجاجة --</option>` + 
+                inventoryBottles.map(b => `<option value="${b.id}">${b.name} (متاح: ${b.count})</option>`).join('');
+
+            oilSelects.forEach(select => { const val = select.value; select.innerHTML = oilOptionsHtml; select.value = val; });
+            botSelects.forEach(select => { const val = select.value; select.innerHTML = botOptionsHtml; select.value = val; });
+            calculateLive();
+        }
+
+        // إنشاء سطور العطور الأساسية
+        const mainItemsContainer = document.getElementById('mainItemsContainer');
+        let mainItemIndex = 0;
+
+        function createMainItemHTML(index) {
+            return `
+            <div class="main-item-row bg-white p-3 rounded-xl border border-amber-100 shadow-sm relative animate-fade-in mb-3">
+                ${index > 1 ? `<button type="button" onclick="this.parentElement.remove(); calculateLive();" class="absolute top-2 left-2 text-red-400 hover:text-red-600 bg-red-50 hover:bg-red-100 w-6 h-6 rounded-full flex items-center justify-center transition-colors"><i class="fa-solid fa-xmark text-xs"></i></button>` : ''}
+                <p class="text-[11px] font-bold text-slate-500 mb-2 border-b border-slate-50 pb-1 w-fit pr-2">العطر #${index}</p>
+                <div class="grid grid-cols-2 sm:grid-cols-6 gap-3">
+                    <div class="sm:col-span-3">
+                        <label class="text-[10px] font-bold text-slate-500 mb-1 block">اختر الزيت الخام</label>
+                        <select class="m-oil-id dynamic-oil-select w-full px-2 py-1.5 border border-slate-200 rounded text-sm focus:ring-1 focus:ring-amber-500 outline-none"><option value="">-- تحميل --</option></select>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="text-[10px] font-bold text-slate-500 mb-1 block">اختر الزجاجة</label>
+                        <select class="m-bot-id dynamic-bot-select w-full px-2 py-1.5 border border-slate-200 rounded text-sm focus:ring-1 focus:ring-amber-500 outline-none"><option value="">-- تحميل --</option></select>
+                    </div>
+                    <div><label class="text-[10px] font-bold text-slate-500 mb-1 block">سعر البيع (ج)</label><input type="number" class="m-sell w-full px-2 py-1.5 border border-slate-200 rounded text-sm focus:ring-1 focus:ring-amber-500 outline-none" placeholder="0"></div>
+                    <div><label class="text-[10px] font-bold text-slate-500 mb-1 block">التركيز (%)</label><input type="number" class="m-conc w-full px-2 py-1.5 border border-slate-200 rounded text-sm focus:ring-1 focus:ring-amber-500 outline-none" value="30"></div>
+                    <div><label class="text-[10px] font-bold text-slate-500 mb-1 block">سعر جرام الزيت</label><input type="number" class="m-gram w-full px-2 py-1.5 border border-slate-200 rounded text-sm focus:ring-1 focus:ring-amber-500 outline-none" placeholder="0"></div>
+                    <div><label class="text-[10px] font-bold text-blue-600 mb-1 block">عدد الزجاجات المطلوبة</label><input type="number" class="m-qty w-full px-2 py-1.5 border border-blue-300 bg-blue-50 rounded text-sm focus:ring-1 focus:ring-blue-500 outline-none font-bold" value="1" min="1"></div>
+                    <div class="hidden"><input type="number" class="m-vol" value="0"><input type="number" class="m-bot-cost" value="0"></div>
+                </div>
+            </div>`;
+        }
+
+        document.getElementById('btnAddMainItem').addEventListener('click', () => {
+            mainItemIndex++;
+            mainItemsContainer.insertAdjacentHTML('beforeend', createMainItemHTML(mainItemIndex));
+            updateOrderDropdowns();
+        });
+
+        // إنشاء سطور التسترات
+        const testersContainer = document.getElementById('testersContainer');
+        let testerIndex = 0;
+
+        document.getElementById('btnAddTester').addEventListener('click', () => {
+            testerIndex++;
+            const html = `
+            <div class="tester-row bg-white p-3 rounded-xl border border-purple-100 relative shadow-sm transition-all animate-fade-in">
+                <button type="button" onclick="this.parentElement.remove(); calculateLive();" class="absolute top-2 left-3 text-red-400 hover:bg-red-100 w-6 h-6 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+                <div class="flex justify-between items-center mb-2 border-b border-slate-50 pb-1 pr-2">
+                    <p class="text-[11px] font-bold text-slate-500">تستر #${testerIndex}</p>
+                    <label class="flex items-center gap-1.5 cursor-pointer text-[10px] font-bold text-purple-600 bg-purple-50 px-2 py-1 rounded-md hover:bg-purple-100 mr-8">
+                        <input type="checkbox" class="t-is-gift w-3.5 h-3.5 rounded accent-purple-600" checked onchange="const d=this.closest('.tester-row').querySelector('.sell-div'); if(this.checked){d.classList.add('hidden'); d.querySelector('.t-sell').value=0;}else{d.classList.remove('hidden');} calculateLive();">
+                        التستر هدية؟
+                    </label>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
+                    <div class="sm:col-span-2"><label class="text-[10px] font-bold text-slate-500 mb-0.5 block">الخام</label><select class="t-oil-id dynamic-oil-select w-full px-2 py-1 border border-slate-200 rounded text-xs outline-none focus:ring-1 focus:ring-purple-400"></select></div>
+                    <div class="sm:col-span-2"><label class="text-[10px] font-bold text-slate-500 mb-0.5 block">الزجاجة</label><select class="t-bot-id dynamic-bot-select w-full px-2 py-1 border border-slate-200 rounded text-xs outline-none focus:ring-1 focus:ring-purple-400"></select></div>
+                    <div><label class="block text-[10px] font-bold mb-0.5 text-slate-500">العدد المطلوب</label><input type="number" class="t-qty w-full px-2 py-1 border border-slate-200 bg-purple-50 font-bold rounded text-xs" value="1"></div>
+                    <div><label class="block text-[10px] font-bold mb-0.5 text-slate-500">التركيز (%)</label><input type="number" class="t-conc w-full px-2 py-1 border border-slate-200 rounded text-xs" value="30"></div>
+                    <div><label class="block text-[10px] font-bold mb-0.5 text-slate-500">سعر جرام الزيت</label><input type="number" class="t-gram w-full px-2 py-1 border border-slate-200 rounded text-xs" value="0"></div>
+                    <div class="hidden"><input type="number" class="t-vol" value="0"><input type="number" class="t-bot-cost" value="0"></div>
+                </div>
+                <div class="sell-div hidden bg-green-50 p-2 rounded-lg border border-green-100 animate-fade-in mt-1">
+                    <label class="block text-[10px] font-bold mb-1 text-green-700">سعر بيع التسترات للعميل (للفاتورة)</label>
+                    <input type="number" class="t-sell w-full px-2 py-1.5 border border-green-200 rounded text-xs outline-none focus:ring-1 focus:ring-green-400 bg-white" placeholder="0" value="0">
+                </div>
+            </div>`;
+            testersContainer.insertAdjacentHTML('beforeend', html);
+            updateOrderDropdowns();
+        });
+
+        // Event Delegation لملء الحجم والتكلفة تلقائياً من المخزون
+        document.getElementById('viewOrders').addEventListener('change', (e) => {
+            if (e.target.classList.contains('dynamic-bot-select')) {
+                const botId = e.target.value;
+                const botData = inventoryBottles.find(b => b.id === botId);
+                const parent = e.target.closest('.grid') || e.target.closest('.tester-row') || e.target.closest('.mb-4');
+                if (botData && parent) {
+                    const volInput = parent.querySelector('.m-vol, .t-vol, #i_offerVolume');
+                    const costInput = parent.querySelector('.m-bot-cost, .t-bot-cost, #i_offerBottleCost');
+                    if (volInput) volInput.value = botData.volume;
+                    if (costInput) costInput.value = botData.cost;
+                    calculateLive();
+                }
+            }
+        });
+
+        // ==============================================
+        // 4. محرك الحسابات المباشر (Live Calculator Engine)
+        // ==============================================
+        const orderEventArea = document.getElementById('viewOrders');
+        orderEventArea.addEventListener('input', calculateLive);
+
+        function calculateLive() {
+            const getVal = (id) => parseFloat(document.getElementById(id).value) || 0;
+            const alcoholLiterPrice = getVal('i_alcoholLiter');
+            const packaging = getVal('i_packaging');
+            const ads = getVal('i_ads');
+            const shipping = getVal('i_shipping');
+
+            let requiredOils = {}; let requiredBottles = {}; let requiredAlcohol = 0; let hasDeficit = false;
+
+            // 1. حساب العطور الأساسية
+            let mainEssenceCost = 0, mainAlcoholCost = 0, mainBottleCost = 0, mainRevenue = 0;
+            let totalMainVol = 0;
+            
+            document.querySelectorAll('.main-item-row').forEach(row => {
+                const oilId = row.querySelector('.m-oil-id').value;
+                const botId = row.querySelector('.m-bot-id').value;
+                const vol = parseFloat(row.querySelector('.m-vol').value) || 0;
+                const conc = parseFloat(row.querySelector('.m-conc').value) || 0;
+                const gramPrice = parseFloat(row.querySelector('.m-gram').value) || 0;
+                const botCost = parseFloat(row.querySelector('.m-bot-cost').value) || 0;
+                const sellPrice = parseFloat(row.querySelector('.m-sell').value) || 0;
+                const qty = Math.max(1, parseFloat(row.querySelector('.m-qty').value) || 1);
+
+                const eVol = (vol * (conc / 100)) * qty;
+                const aVol = (vol - eVol) * qty;
+                
+                mainEssenceCost += eVol * gramPrice;
+                mainAlcoholCost += aVol * (alcoholLiterPrice / 1000);
+                mainBottleCost += botCost * qty;
+                mainRevenue += sellPrice * qty;
+                totalMainVol += vol * qty;
+
+                if(oilId) requiredOils[oilId] = (requiredOils[oilId] || 0) + eVol;
+                if(botId) requiredBottles[botId] = (requiredBottles[botId] || 0) + qty;
+                requiredAlcohol += aVol;
+            });
+
+            // 2. حساب العروض
+            const offerOilId = document.getElementById('i_offerOil').value;
+            const offerBotId = document.getElementById('i_offerBottle').value;
+            const offerQty = getVal('i_offerQty');
+            const offerVol = getVal('i_offerVolume');
+            const offerConc = getVal('i_offerConcentration');
+            const offerGramPrice = getVal('i_offerGramPrice'); 
+            const offerBotCost = getVal('i_offerBottleCost');
+
+            let offerEssenceCost = 0, offerAlcoholCost = 0, offerBottleTotalCost = 0;
+            let eVolOffer = 0, aVolOffer = 0;
+            if(offerQty > 0 && offerVol > 0) {
+                eVolOffer = (offerVol * (offerConc / 100)) * offerQty;
+                aVolOffer = (offerVol - (offerVol * (offerConc / 100))) * offerQty;
+                offerEssenceCost = eVolOffer * offerGramPrice;
+                offerAlcoholCost = aVolOffer * (alcoholLiterPrice / 1000);
+                offerBottleTotalCost = offerBotCost * offerQty;
+
+                if(offerOilId) requiredOils[offerOilId] = (requiredOils[offerOilId] || 0) + eVolOffer;
+                if(offerBotId) requiredBottles[offerBotId] = (requiredBottles[offerBotId] || 0) + offerQty;
+                requiredAlcohol += aVolOffer;
+            }
+
+            // 3. التسترات
+            let testerEssenceCost = 0, testerAlcoholCost = 0, testerBottleCost = 0, testerSellPriceTotal = 0;
+            let totalTesterEVol = 0, totalTesterAVol = 0;
+            let testersCountUI = 0;
+
+            document.querySelectorAll('.tester-row').forEach(row => {
+                testersCountUI++;
+                const oilId = row.querySelector('.t-oil-id').value;
+                const botId = row.querySelector('.t-bot-id').value;
+                const qty = Math.max(1, parseFloat(row.querySelector('.t-qty').value) || 1);
+                const vol = parseFloat(row.querySelector('.t-vol').value) || 0;
+                const conc = parseFloat(row.querySelector('.t-conc').value) || 0;
+                const gramPrice = parseFloat(row.querySelector('.t-gram').value) || 0;
+                const botCost = parseFloat(row.querySelector('.t-bot-cost').value) || 0;
+                const isGift = row.querySelector('.t-is-gift').checked;
+                const sellP = isGift ? 0 : parseFloat(row.querySelector('.t-sell').value) || 0;
+
+                const eVol = (vol * (conc / 100)) * qty;
+                const aVol = (vol - (vol * (conc / 100))) * qty;
+
+                testerEssenceCost += eVol * gramPrice;
+                testerAlcoholCost += aVol * (alcoholLiterPrice / 1000);
+                testerBottleCost += botCost * qty;
+                testerSellPriceTotal += sellP;
+                
+                totalTesterEVol += eVol;
+                totalTesterAVol += aVol;
+
+                if(oilId) requiredOils[oilId] = (requiredOils[oilId] || 0) + eVol;
+                if(botId) requiredBottles[botId] = (requiredBottles[botId] || 0) + qty;
+                requiredAlcohol += aVol;
+            });
+
+            // الإجماليات
+            const essenceCost = mainEssenceCost + offerEssenceCost + testerEssenceCost;
+            const alcoholCost = mainAlcoholCost + offerAlcoholCost + testerAlcoholCost;
+            const bottlesTotalCost = mainBottleCost + offerBottleTotalCost + testerBottleCost;
+            
+            const totalMatCost = essenceCost + alcoholCost + bottlesTotalCost + packaging;
+            const totalCost = totalMatCost + ads + shipping;
+            const totalRevenue = mainRevenue + testerSellPriceTotal;
+            const profit = totalRevenue - totalCost;
+            const profitMargin = totalRevenue > 0 ? (profit / totalRevenue) * 100 : 0;
+
+            // Validation (تحذير المخزون)
+            if (requiredAlcohol > inventoryAlcohol) hasDeficit = true;
+            for (let id in requiredOils) { const stock = inventoryOils.find(o=>o.id===id)?.grams || 0; if (requiredOils[id] > stock) hasDeficit = true; }
+            for (let id in requiredBottles) { const stock = inventoryBottles.find(b=>b.id===id)?.count || 0; if (requiredBottles[id] > stock) hasDeficit = true; }
+            const warningEl = document.getElementById('stockWarning');
+            if(hasDeficit) warningEl.classList.remove('hidden'); else warningEl.classList.add('hidden');
+
+            // تحديث الواجهة المباشرة
+            document.getElementById('r_totalCost').textContent = totalCost.toFixed(1) + ' ج';
+            document.getElementById('r_totalRevenue').textContent = totalRevenue.toFixed(1) + ' ج';
+            
+            const profitEl = document.getElementById('r_profit');
+            const marginEl = document.getElementById('r_profitMargin').parentElement;
+            profitEl.textContent = profit.toFixed(1) + ' ج';
+            document.getElementById('r_profitMargin').textContent = profitMargin.toFixed(1) + '%';
+            if(profit > 0) { profitEl.className = 'text-4xl font-black text-green-400'; marginEl.className = 'bg-green-500/20 text-green-300 px-3 py-1 rounded-lg border border-green-500/30 font-bold text-sm'; }
+            else if (profit < 0) { profitEl.className = 'text-4xl font-black text-red-400'; marginEl.className = 'bg-red-500/20 text-red-300 px-3 py-1 rounded-lg border border-red-500/30 font-bold text-sm'; }
+            else { profitEl.className = 'text-4xl font-black text-white'; marginEl.className = 'bg-slate-500/20 text-slate-300 px-3 py-1 rounded-lg border border-slate-500/30 font-bold text-sm'; }
+
+            // حفظ المعطيات لاعتمادها
+            currentCalc = { totalCost, totalRevenue, profit, profitMargin, requiredOils, requiredBottles, requiredAlcohol, totalMainVol };
+        }
+
+        // ==============================================
+        // 5. حفظ واعتماد الطلبات
+        // ==============================================
+        document.getElementById('btnSave').addEventListener('click', async () => {
+            const customerName = document.getElementById('i_customerName').value.trim() || 'غير محدد';
+            const makerName = document.getElementById('i_makerName').value.trim() || 'غير محدد';
+
+            const mainItems = [];
+            document.querySelectorAll('.main-item-row').forEach(r => {
+                const oilName = r.querySelector('.m-oil-id').options[r.querySelector('.m-oil-id').selectedIndex]?.text.split(' (')[0] || 'عطر';
+                const qty = parseFloat(r.querySelector('.m-qty').value) || 1;
+                mainItems.push({oil: oilName, qty: qty});
+            });
+            
+            let name = mainItems.map(i=>`${i.qty}x ${i.oil}`).slice(0,2).join(' + ');
+            if(mainItems.length>2) name+=' والمزيد..';
+            if(!name || name==='1x عطر') name = 'طلب جديد';
+
+            const orderData = {
+                name, customerName, makerName,
+                results: { totalCost: currentCalc.totalCost.toFixed(1), profit: currentCalc.profit.toFixed(1), profitMargin: currentCalc.profitMargin.toFixed(1) },
+                createdAt: new Date().toISOString()
+            };
+
+            const btn = document.getElementById('btnSave');
+            btn.disabled = true; const original = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ والخصم...';
+
+            const { requiredOils, requiredBottles, requiredAlcohol } = currentCalc;
+
+            if(!isFirebaseActive) {
+                // 1. حفظ الطلب محلياً
+                orderData.id = Date.now().toString(); 
+                localMemoryOrders.unshift(orderData); 
+                
+                // 2. خصم المخزون المباشر محلياً
+                if(requiredAlcohol > 0) inventoryAlcohol -= requiredAlcohol;
+                for(let oilId in requiredOils) { const oil = inventoryOils.find(o => o.id === oilId); if(oil) oil.grams -= requiredOils[oilId]; }
+                for(let botId in requiredBottles) { const bot = inventoryBottles.find(b => b.id === botId); if(bot) bot.count -= requiredBottles[botId]; }
+
+                saveLocalData(); // حفظ في متصفحك بشكل دائم
+                renderInventoryUI('all'); updateOrderDropdowns(); renderOrders(localMemoryOrders);
+                document.getElementById('inv_alcohol_display').innerHTML = `${inventoryAlcohol.toFixed(1)} <span class="text-lg text-blue-400 font-bold">ملي</span>`;
+
+                showToast('تم الحفظ وخصم المخزون بنجاح (محلي)', 'success'); 
+                setTimeout(()=>{btn.disabled=false; btn.innerHTML=original;}, 1000); 
+                return;
+            }
+
+            try {
+                // حفظ سحابي (Firebase)
+                await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'dr_perfumes_orders'), orderData);
+                
+                if(requiredAlcohol > 0) await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'inventory_general', 'alcohol'), { ml: increment(-requiredAlcohol) });
+                for(let oilId in requiredOils) await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'inventory_oils', oilId), { grams: increment(-requiredOils[oilId]) });
+                for(let botId in requiredBottles) await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'inventory_bottles', botId), { count: increment(-requiredBottles[botId]) });
+
+                showToast('تم اعتماد الطلب وخصم المواد سحابياً!', 'success');
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> تم';
+                btn.classList.add('from-green-500', 'to-green-600');
+                setTimeout(() => { btn.disabled=false; btn.innerHTML=original; btn.classList.remove('from-green-500', 'to-green-600'); }, 2000);
+            } catch (e) { showToast('حدث خطأ أثناء الحفظ', 'error'); btn.disabled = false; btn.innerHTML = original; }
+        });
+
+        // ==============================================
+        // 6. عرض الأرشيف
+        // ==============================================
+        function renderOrders(orders) {
+            const list = document.getElementById('ordersList');
+            document.getElementById('ordersCount').textContent = `${orders.length} طلب`;
+            if (orders.length === 0) { list.innerHTML = `<div class="text-center py-10 text-slate-400 font-medium"><i class="fa-solid fa-box-open text-4xl mb-3 opacity-50 block"></i>لا توجد طلبات محفوظة</div>`; return; }
+
+            list.innerHTML = orders.map(order => {
+                const profitNum = parseFloat(order.results.profit);
+                const profitColor = profitNum > 0 ? 'text-green-600' : (profitNum < 0 ? 'text-red-600' : 'text-slate-600');
+                const dateObj = new Date(order.createdAt);
+                const timeStr = dateObj.toLocaleTimeString('ar-EG', {hour: '2-digit', minute:'2-digit'});
+                const dateStr = dateObj.toLocaleDateString('ar-EG');
+                
+                return `
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col md:flex-row justify-between gap-4 relative group hover:shadow-md transition-shadow">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2"><h3 class="font-extrabold text-slate-800">${order.name}</h3><span class="text-[10px] bg-slate-100 text-slate-500 py-0.5 px-2 rounded-full font-bold">${dateStr} ${timeStr}</span></div>
+                        <p class="text-xs font-bold text-slate-500 bg-slate-50 inline-block px-2 py-1 rounded border border-slate-100"><i class="fa-solid fa-user ml-1 text-slate-400"></i> ${order.customerName} <span class="mx-1 text-slate-300">|</span> <i class="fa-solid fa-hand-sparkles ml-1 text-amber-500"></i> ${order.makerName}</p>
+                    </div>
+                    <div class="flex gap-4 items-center bg-slate-50 p-2 rounded-xl border border-slate-100 w-full md:w-auto">
+                        <div class="text-center flex-1 md:flex-none border-l border-slate-200 pl-4"><p class="text-[10px] font-bold text-slate-400">التكلفة الكلية</p><p class="font-black text-slate-700 text-sm">${order.results.totalCost} ج</p></div>
+                        <div class="text-center flex-1 md:flex-none"><p class="text-[10px] font-bold text-slate-400">الصافي</p><p class="font-black ${profitColor} text-sm">${order.results.profit} ج</p></div>
+                        <button onclick="deleteOrder('${order.id}')" class="text-red-400 hover:text-white hover:bg-red-500 bg-white border border-red-100 w-10 h-10 rounded-full flex justify-center items-center transition-all shadow-sm"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        window.deleteOrder = (id) => {
+            customConfirm('هل أنت متأكد من مسح الفاتورة؟ (لن يتم إرجاع المخزون تلقائياً)', async () => {
+                if(!isFirebaseActive) { 
+                    localMemoryOrders = localMemoryOrders.filter(o=>o.id!==id); saveLocalData(); renderOrders(localMemoryOrders); 
+                    showToast('تم الحذف بنجاح'); return; 
+                }
+                try { await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'dr_perfumes_orders', id)); showToast('تم الحذف سحابياً'); } catch(e) {}
+            });
+        };
+
+        // بدء تشغيل البرنامج
+        document.getElementById('btnAddMainItem').click(); // سطر فارغ افتراضي
+        initApp();
+    </script>
+</body>
+</html>
